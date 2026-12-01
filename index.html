@@ -93,6 +93,33 @@
     console.assert(Math.max(...diskSizes('hybridsoftraid-2x6000sa-2x960nvme')) === 6000, 'Błąd odczytu pojemności dysków');
     let servers = [];
     let catalogWarning = '';
+    const money = value => new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' }).format(value / 100000000);
+
+    function configurationPrice(server, plan, addons) {
+      if (!plan) return 'brak danych';
+      const parts = [plan];
+      for (const name of ['memory', 'storage']) {
+        if (!plan.addonFamilies?.some(family => family.name === name)) return 'brak danych';
+      }
+      for (const family of plan.addonFamilies || []) {
+        const value = family.name === 'memory' ? server.memory : family.name === 'storage' ? server.storage : null;
+        const code = value ? family.addons.find(code => addons.get(code)?.product === value) : family.mandatory ? family.default : null;
+        if ((value || family.mandatory) && !code) return 'brak danych';
+        if (code) {
+          if (!addons.has(code)) return 'brak danych';
+          parts.push(addons.get(code));
+        }
+      }
+      const total = capacity => {
+        const prices = parts.map(part => part.pricings?.find(price => price.mode === 'default'
+          && price.commitment === 0 && price.capacities?.includes(capacity)
+          && (capacity !== 'renew' || (price.interval === 1 && price.intervalUnit === 'month')))?.price);
+        return prices.every(price => Number.isFinite(price) && price >= 0) ? prices.reduce((sum, price) => sum + price, 0) : null;
+      };
+      const monthly = total('renew');
+      const setup = total('installation');
+      return monthly === null ? 'brak danych' : `${money(monthly)} netto / mies. · Instalacja: ${setup === null ? 'brak danych' : money(setup) + ' netto'} (cennik standardowy, bez zobowiązania)`;
+    }
     const knownPlansKey = 'ovh-known-eco-plans-pl';
 
     function monitorPlans(plans) {
@@ -147,6 +174,7 @@
               <span>CPU: ${escapeHtml(server.cpu)}</span>
               <span>RAM: ${escapeHtml(server.memory || '—')}</span>
               <span>Dyski: ${escapeHtml(server.storage || '—')}</span>
+              <span>Cena: ${escapeHtml(server.price)}</span>
             </div>
           </div></div>
           <div class="dcs">${server.datacenters.map(item => `<span class="badge ${item.availability.includes('low') ? 'low' : ''}">${escapeHtml(item.datacenter)} · ${escapeHtml(item.availability)}</span>`).join('')}</div>
@@ -174,13 +202,16 @@
         const data = await response.json();
         if (!Array.isArray(data)) throw new Error('Nieprawidłowy format odpowiedzi');
         const catalog = catalogResult.status === 'fulfilled' ? catalogResult.value : { plans: [], products: [] };
-        catalogWarning = catalogResult.status === 'rejected' ? ' · Nie udało się pobrać informacji o procesorach.' : '';
+        catalogWarning = catalogResult.status === 'rejected' ? ' · Nie udało się pobrać informacji o procesorach i cenach.' : '';
+        const plans = new Map(catalog.plans.map(plan => [plan.planCode, plan]));
+        const addons = new Map((catalog.addons || []).map(addon => [addon.planCode, addon]));
         const products = new Map(catalog.products.map(product => [product.name, product]));
         const cpus = new Map(catalog.plans.map(plan => [plan.planCode, cpuLabel(products.get(plan.product)?.blobs?.technical?.server?.cpu)]));
 
         servers = data.filter(wanted).map(server => ({
           ...server,
           cpu: cpus.get(server.planCode) || 'brak danych',
+          price: configurationPrice(server, plans.get(server.planCode), addons),
           datacenters: Array.isArray(server.datacenters) ? server.datacenters.filter(item => available(item.availability)) : []
         })).filter(server => server.datacenters.length);
 
