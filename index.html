@@ -16,9 +16,9 @@
     .field, fieldset { min-width: 0; margin: 0; border: 1px solid #26324d; border-radius: 10px; background: #131b2e; padding: 7px 12px 9px; }
     .field > span, legend { color: #8794ae; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
     .field input, .field select { display: block; width: 100%; min-height: 26px; border: 0; border-radius: 0; padding: 0; background: transparent; }
-    fieldset { padding-top: 4px; }
+    fieldset { padding-top: 4px; grid-column: 1 / -1; }
     legend { padding: 0 5px; }
-    #ram { display: flex; flex-wrap: wrap; gap: 5px 12px; }
+    #ram { display: flex; flex-wrap: nowrap; gap: 5px 12px; overflow-x: auto; }
     #ram label { white-space: nowrap; cursor: pointer; }
     #ram input { min-height: auto; margin: 0 4px 0 0; padding: 0; accent-color: #3570ff; }
     input, select, button { min-height: 44px; border: 1px solid #26324d; border-radius: 10px; background: #131b2e; color: inherit; padding: 0 14px; font: inherit; }
@@ -50,8 +50,13 @@
 
     <section class="filters" aria-label="Filtry">
       <label class="field">
-        <span>Szukaj</span>
-        <input id="search" type="search" placeholder="FQN, procesor, RAM lub dysk…">
+        <span>Typ dysku (także w konfiguracjach mieszanych)</span>
+        <select id="disk-type">
+          <option value="">Dowolny</option>
+          <option value="nvme">NVMe</option>
+          <option value="ssd">SSD SATA</option>
+          <option value="hdd">HDD</option>
+        </select>
       </label>
       <label class="field">
         <span>Centrum danych</span>
@@ -68,13 +73,8 @@
         </select>
       </label>
       <label class="field">
-        <span>Typ dysku (także w konfiguracjach mieszanych)</span>
-        <select id="disk-type">
-          <option value="">Dowolny</option>
-          <option value="nvme">NVMe</option>
-          <option value="ssd">SSD SATA</option>
-          <option value="hdd">HDD</option>
-        </select>
+        <span>Szukaj</span>
+        <input id="search" type="search" placeholder="FQN, procesor, RAM lub dysk…">
       </label>
       <fieldset>
         <legend>RAM</legend>
@@ -172,7 +172,7 @@
         const disks = diskSizes(server.storage);
         return (!query || text.includes(query))
           && (!dc || server.datacenters.some(item => item.datacenter === dc))
-          && selectedRam.includes(memory)
+          && selectedRam.includes(memory > 128 ? 129 : memory)
           && matchesDiskType(server.storage, diskType.value)
           && (!maxDisk || (disks.length && Math.max(...disks) <= maxDisk));
       });
@@ -232,8 +232,8 @@
         datacenter.innerHTML = '<option value="">Wszystkie centra danych</option>' + centers.map(dc => `<option value="${escapeHtml(dc)}"${dc === selected ? ' selected' : ''}>${escapeHtml(dc.toUpperCase())}</option>`).join('');
 
         const selectedMemory = new Set([...ram.querySelectorAll(':checked')].map(input => Number(input.value)));
-        const memories = [...new Set(servers.map(server => Number(server.memory?.match(/ram-(\d+)g/i)?.[1])).filter(Boolean))].sort((a, b) => a - b);
-        ram.innerHTML = memories.map(value => `<label><input type="checkbox" value="${value}"${(selectedMemory.size ? selectedMemory.has(value) : value === 32 || value === 64) ? ' checked' : ''}>${value} GB</label>`).join('');
+        const memories = [...new Set(servers.map(server => Number(server.memory?.match(/ram-(\d+)g/i)?.[1])).filter(Boolean).map(value => value > 128 ? 129 : value))].sort((a, b) => a - b);
+        ram.innerHTML = memories.map(value => `<label><input type="checkbox" value="${value}"${(selectedMemory.size ? selectedMemory.has(value) : value === 32 || value === 64) ? ' checked' : ''}>${value === 129 ? 'powyżej 128' : value + ' GB'}</label>`).join('');
         render();
       } catch (error) {
         status.innerHTML = `<span class="error">Nie udało się pobrać danych: ${escapeHtml(error.message)}</span>`;
