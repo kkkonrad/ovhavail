@@ -16,7 +16,7 @@
     .field, fieldset { min-width: 0; margin: 0; border: 1px solid #26324d; border-radius: 10px; background: #131b2e; padding: 7px 12px 9px; }
     .field > span, legend { color: #8794ae; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
     .field input, .field select { display: block; width: 100%; min-height: 26px; border: 0; border-radius: 0; padding: 0; background: transparent; }
-    fieldset { padding-top: 4px; grid-column: 1 / -1; }
+    fieldset { padding-top: 4px; grid-column: span 2; }
     legend { padding: 0 5px; }
     #ram { display: flex; flex-wrap: nowrap; gap: 5px 12px; overflow-x: auto; }
     #ram label { white-space: nowrap; cursor: pointer; }
@@ -35,7 +35,7 @@
     .badge.low { background: #3b3019; color: #ffd172; }
     .error { color: #ff8d99; }
     .empty { text-align: center; padding: 48px 16px; color: #99a5bd; }
-    @media (max-width: 760px) { header { align-items: start; flex-direction: column; } .filters { grid-template-columns: 1fr; } button { width: 100%; } }
+    @media (max-width: 760px) { header { align-items: start; flex-direction: column; } .filters { grid-template-columns: 1fr; } fieldset { grid-column: auto; } button { width: 100%; } }
   </style>
 </head>
 <body>
