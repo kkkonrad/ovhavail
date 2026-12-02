@@ -105,6 +105,12 @@
     console.assert(Math.max(...diskSizes('hybridsoftraid-2x6000sa-2x960nvme')) === 6000, 'Błąd odczytu pojemności dysków');
     let servers = [];
     let catalogWarning = '';
+    function purchaseUrl(plan, planCode) {
+      const family = /^.{2}rise/i.test(planCode) ? 'rise' : /^.{2}sys/i.test(planCode) ? 'soyoustart' : 'kimsufi';
+      const name = plan?.blobs?.commercial?.name || plan?.invoiceName?.split('|')[0].trim();
+      const slug = name?.toLowerCase();
+      return `https://eco.ovhcloud.com/pl/${family}/${slug && /^(?:rise|sys|ks)-[a-z0-9-]+$/.test(slug) ? slug + '/' : ''}`;
+    }
     const money = value => new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' }).format(value / 100000000);
 
     function configurationPrice(server, plan, addons) {
@@ -193,8 +199,8 @@
               <span>Dyski: ${escapeHtml(server.storage || '—')}</span>
               <span>Cena: ${escapeHtml(server.price.label || server.price)}</span>
             </div>
-            <a class="buy" href="https://www.ovh.com/order/dedicated/?ovhSubsidiary=PL#/baremetal/configuration?planCode=${encodeURIComponent(server.planCode)}" target="_blank" rel="noopener noreferrer">Kup w OVH ↗</a>
-            <p><small>Potwierdź RAM, dyski i centrum danych w konfiguratorze OVH.</small></p>
+            <a class="buy" href="${escapeHtml(server.purchaseUrl)}" target="_blank" rel="noopener noreferrer">Kup w OVH ↗</a>
+            <p><small>Wybierz RAM, dyski i centrum danych na stronie OVH.</small></p>
           </div></div>
           <div class="dcs">${server.datacenters.map(item => `<span class="badge ${item.availability.includes('low') ? 'low' : ''}">${escapeHtml(item.datacenter)} · ${escapeHtml(item.availability)}</span>`).join('')}</div>
         </article>`).join('') : '<div class="empty">Brak serwerów spełniających wybrane kryteria.</div>';
@@ -230,6 +236,7 @@
         servers = data.filter(wanted).map(server => ({
           ...server,
           name: plans.get(server.planCode)?.invoiceName || server.planCode || 'Serwer OVH',
+          purchaseUrl: purchaseUrl(plans.get(server.planCode), server.planCode),
           cpu: cpus.get(server.planCode) || 'brak danych',
           price: configurationPrice(server, plans.get(server.planCode), addons),
           datacenters: Array.isArray(server.datacenters) ? server.datacenters.filter(item => available(item.availability)) : []
