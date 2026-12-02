@@ -29,6 +29,7 @@
     article { border: 1px solid #202b44; border-radius: 14px; background: #11182a; padding: 18px; }
     .top { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
     h2 { margin: 0 0 7px; font: 650 17px/1.35 ui-monospace, monospace; overflow-wrap: anywhere; }
+    h2 small { font-size: 12px; font-weight: 400; color: #99a5bd; }
     .details { display: flex; flex-wrap: wrap; gap: 7px 18px; color: #aab4c8; font-size: 14px; }
     .dcs { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 15px; }
     .badge { border-radius: 99px; padding: 4px 9px; background: #18362c; color: #74e7b3; font-size: 12px; font-weight: 700; text-transform: uppercase; }
@@ -128,7 +129,10 @@
       };
       const monthly = total('renew');
       const setup = total('installation');
-      return monthly === null ? 'brak danych' : `${money(monthly)} netto / mies. · Instalacja: ${setup === null ? 'brak danych' : money(setup) + ' netto'} (cennik standardowy, bez zobowiązania)`;
+      return monthly === null ? 'brak danych' : {
+        monthly,
+        label: `${money(monthly)} netto / mies. · Instalacja: ${setup === null ? 'brak danych' : money(setup) + ' netto'} (cennik standardowy, bez zobowiązania)`
+      };
     }
     const knownPlansKey = 'ovh-known-eco-plans-pl';
 
@@ -167,7 +171,7 @@
       const maxDisk = Number(disk.value);
       const selectedRam = [...ram.querySelectorAll(':checked')].map(input => Number(input.value));
       const filtered = servers.filter(server => {
-        const text = [server.fqn, server.cpu, server.memory, server.storage].join(' ').toLowerCase();
+        const text = [server.name, server.fqn, server.cpu, server.memory, server.storage].join(' ').toLowerCase();
         const memory = Number(server.memory?.match(/ram-(\d+)g/i)?.[1]);
         const disks = diskSizes(server.storage);
         return (!query || text.includes(query))
@@ -175,18 +179,18 @@
           && selectedRam.includes(memory > 128 ? 129 : memory)
           && matchesDiskType(server.storage, diskType.value)
           && (!maxDisk || (disks.length && Math.max(...disks) <= maxDisk));
-      });
+      }).sort((a, b) => (a.price.monthly ?? Infinity) - (b.price.monthly ?? Infinity));
 
       status.textContent = `${filtered.length} konfiguracji${catalogWarning}`;
       results.innerHTML = filtered.length ? filtered.map(server => `
         <article>
           <div class="top"><div>
-            <h2>${escapeHtml(server.fqn)}</h2>
+            <h2>${escapeHtml(server.name)} <small>(${escapeHtml(server.fqn)})</small></h2>
             <div class="details">
               <span>CPU: ${escapeHtml(server.cpu)}</span>
               <span>RAM: ${escapeHtml(server.memory || '—')}</span>
               <span>Dyski: ${escapeHtml(server.storage || '—')}</span>
-              <span>Cena: ${escapeHtml(server.price)}</span>
+              <span>Cena: ${escapeHtml(server.price.label || server.price)}</span>
             </div>
           </div></div>
           <div class="dcs">${server.datacenters.map(item => `<span class="badge ${item.availability.includes('low') ? 'low' : ''}">${escapeHtml(item.datacenter)} · ${escapeHtml(item.availability)}</span>`).join('')}</div>
@@ -222,6 +226,7 @@
 
         servers = data.filter(wanted).map(server => ({
           ...server,
+          name: plans.get(server.planCode)?.invoiceName || server.planCode || 'Serwer OVH',
           cpu: cpus.get(server.planCode) || 'brak danych',
           price: configurationPrice(server, plans.get(server.planCode), addons),
           datacenters: Array.isArray(server.datacenters) ? server.datacenters.filter(item => available(item.availability)) : []
