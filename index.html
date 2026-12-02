@@ -28,6 +28,7 @@
     .grid { display: grid; gap: 10px; }
     article { border: 1px solid #202b44; border-radius: 14px; background: #11182a; padding: 18px; }
     .top { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+    .buy { display: inline-block; margin-top: 12px; color: #8eb6ff; }
     h2 { margin: 0 0 7px; font: 650 17px/1.35 ui-monospace, monospace; overflow-wrap: anywhere; }
     h2 small { font-size: 12px; font-weight: 400; color: #99a5bd; }
     .details { display: flex; flex-wrap: wrap; gap: 7px 18px; color: #aab4c8; font-size: 14px; }
@@ -192,6 +193,8 @@
               <span>Dyski: ${escapeHtml(server.storage || '—')}</span>
               <span>Cena: ${escapeHtml(server.price.label || server.price)}</span>
             </div>
+            <a class="buy" href="https://www.ovh.com/order/dedicated/?ovhSubsidiary=PL#/baremetal/configuration?planCode=${encodeURIComponent(server.planCode)}" target="_blank" rel="noopener noreferrer">Kup w OVH ↗</a>
+            <p><small>Potwierdź RAM, dyski i centrum danych w konfiguratorze OVH.</small></p>
           </div></div>
           <div class="dcs">${server.datacenters.map(item => `<span class="badge ${item.availability.includes('low') ? 'low' : ''}">${escapeHtml(item.datacenter)} · ${escapeHtml(item.availability)}</span>`).join('')}</div>
         </article>`).join('') : '<div class="empty">Brak serwerów spełniających wybrane kryteria.</div>';
